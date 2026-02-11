@@ -43,6 +43,30 @@
           systemImageType = "google_apis_playstore";
 
         };
+        emulatorTask = pkgs.writeShellScriptBin "run-emulator" ''
+          set -e
+
+          echo "Starting emulator..."
+
+          # バックグラウンドで起動
+          run-test-emulator &
+
+          EMU_PID=$!
+
+          echo "Waiting for device..."
+          adb wait-for-device
+
+          echo "Waiting for boot completion..."
+          until adb shell getprop sys.boot_completed | grep -m 1 "1"; do
+            sleep 1
+          done
+
+          echo "Configuring display..."
+          adb shell wm density 420
+
+          echo "Done."
+          wait $EMU_PID
+        '';
       in
       {
         devShells.default = pkgs.mkShell rec {
@@ -50,11 +74,12 @@
             nodejs_25
             androidComposition.androidsdk
             emulate
+            emulatorTask
           ];
 
           ANDROID_HOME = "${androidComposition.androidsdk}/libexec/android-sdk";
           ANDROID_NDK_ROOT = "${ANDROID_HOME}/ndk-bundle";
-          NIX_ANDROID_EMULATOR_FLAGS = "-no-snapshot -wipe-data -gpu swiftshader_indirect -skin 1080x2400";
+          NIX_ANDROID_EMULATOR_FLAGS = "-no-snapshot -wipe-data -gpu auto -skin 1080x1920";
           QT_QPA_PLATFORM = "xcb";
         };
       }
