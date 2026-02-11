@@ -7,18 +7,20 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "biome check",
-    "lint:fix": "biome check --write",
-    "test": "jest --watchAll"
-  },
-  "jest": {
-    "preset": "jest-expo"
+    "lint": "biome check app src __tests__ index.ts babel.config.js jest.config.js jest.setup.ts package.json",
+    "lint:fix": "biome check --write app src __tests__ index.ts babel.config.js jest.config.js jest.setup.ts package.json",
+    "test": "jest --runInBand --passWithNoTests",
+    "test:watch": "jest --watch"
   },
   "dependencies": {
+    "@siteed/react-native-essentia": "^0.3.1",
     "expo": "~54.0.33",
+    "expo-audio": "~1.1.1",
     "expo-constants": "~18.0.13",
+    "expo-file-system": "~19.0.21",
     "expo-linking": "~8.0.11",
     "expo-router": "~6.0.23",
+    "expo-sqlite": "~16.0.10",
     "expo-status-bar": "~3.0.9",
     "react": "19.1.0",
     "react-native": "0.81.5",
