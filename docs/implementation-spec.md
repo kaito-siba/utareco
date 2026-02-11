@@ -1,4 +1,4 @@
-# UtaReco 実装仕様（MVP v1）
+# UtaReco 実装仕様（MVP v1 / v2移行方針）
 
 ## 1. 目的
 UtaReco は、カラオケや楽曲演奏の録音と管理を行うモバイルアプリである。録音終了時にローカル楽曲データとの類似度判定を行い、候補を提示し、録音と楽曲の紐づけを半自動化する。
@@ -98,7 +98,7 @@ UtaReco は、カラオケや楽曲演奏の録音と管理を行うモバイル
 - `idx_recordings_recorded_at` on recordings(recorded_at)
 - `idx_similarity_recording_rank` on similarity_suggestions(recording_id, rank)
 
-## 8. 類似度判定 v1
+## 8. 類似度判定 v1（現行）
 - 特徴量: 簡易ベクトル（durationSec, titleLength, artistLength など）
 - 指標: コサイン類似度
 - 処理:
@@ -108,6 +108,24 @@ UtaReco は、カラオケや楽曲演奏の録音と管理を行うモバイル
   4. 上位N件（N=5）を保存
 
 注記: 本MVPでは音声DSPの厳密抽出は行わず、構造を先に固定する。
+
+## 8.1 類似度判定 v2（Essentia導入後）
+- 目的: 録音終了後に、メタ情報ではなく実録音ファイルの波形から特徴量を抽出する。
+- 入力:
+  - `recorder.stop()` で取得した `fileUri`（実録音）
+  - `durationSec`（録音実測長）
+- 処理:
+  1. 録音停止後、`fileUri` の実録音波形をEssentia統合コードで解析する。
+  2. Essentiaが有効な `FeatureVector` を返した場合は、その値を `recording_features` 保存と類似度計算に使用する。
+  3. Essentia抽出が失敗した場合（例: 例外、`null`/`undefined`、不正値）は、v1同等の `buildRecordingFeatureVector` をfallbackとして使う。
+  4. 類似度計算と候補保存は既存フロー（上位N件保存）を維持する。
+- fallback方針:
+  - fallbackは「録音処理を止めない」ことを最優先とし、候補提示まで必ず到達させる。
+  - fallback時でも `recordings.status` は `analyzed` へ更新する。
+- `featureVersion` 運用:
+  - `featureVersion` は「どの特徴量仕様で保存/比較したか」を表す互換キーとして扱う。
+  - v2運用では依存注入で `featureVersion` を固定設定し、`recording_features.feature_version` と `similarity_suggestions.feature_version` に同一値を保存する。
+  - fallback時も同一 `featureVersion` を保存し、抽出経路の成否（Essentia成功/失敗）はログまたはメトリクスで追跡する。
 
 ## 9. 画面要件
 - `(tabs)/record`

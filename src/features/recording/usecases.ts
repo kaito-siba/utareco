@@ -42,7 +42,7 @@ export interface RecorderGateway {
   stop(sessionId: string): Promise<{
     fileUri: string;
     durationSec: number;
-    feature?: FeatureVector;
+    feature?: FeatureVector | null;
   }>;
 }
 
@@ -105,6 +105,7 @@ export const stopRecordingAndAnalyze = async (
   await deps.repository.saveRecording(draftRecording);
 
   const featureVersion = resolveFeatureVersion(deps.featureVersion);
+  // Essentia統合の失敗時は null/undefined が返り得るため、ここで確実にfallbackする。
   const recordingFeature =
     stopped.feature ?? buildRecordingFeatureVector(draftRecording);
   await deps.repository.saveRecordingFeature({
