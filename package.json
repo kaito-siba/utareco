@@ -4,8 +4,8 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "biome check app src __tests__ index.ts babel.config.js jest.config.js jest.setup.ts package.json",
     "lint:fix": "biome check --write app src __tests__ index.ts babel.config.js jest.config.js jest.setup.ts package.json",

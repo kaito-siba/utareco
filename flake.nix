@@ -26,14 +26,25 @@
           platformVersions = [
             "36"
           ];
+          buildToolsVersions = [
+            "36.0.0"
+            "35.0.0"
+          ];
           systemImageTypes = [ "google_apis_playstore" ];
           abiVersions = [
             "arm64-v8a"
             "x86_64"
           ];
           includeNDK = true;
+          ndkVersions = [
+            "27.1.12297006"
+          ];
           includeEmulator = true;
           includeSystemImages = true;
+          includeCmake = true;
+          cmakeVersions = [
+            "3.22.1"
+          ];
         };
 
         emulate = pkgs.androidenv.emulateApp {
@@ -72,6 +83,7 @@
         devShells.default = pkgs.mkShell rec {
           packages = with pkgs; [
             nodejs_25
+            zulu
             androidComposition.androidsdk
             emulate
             emulatorTask
