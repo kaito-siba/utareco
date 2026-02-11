@@ -1,5 +1,6 @@
 import {
   confirmSongLink,
+  extractEssentiaRecordingFeature,
   type FeatureVector,
   getSuggestions,
   type RecorderGateway,
@@ -58,6 +59,9 @@ interface PersistentStores {
   recordingRepositoryAdapter: RecordingRepository;
 }
 
+const RECORDER_SAMPLE_RATE = 44_100;
+const RECORDING_FEATURE_VERSION = 'v2-essentia';
+
 const DEFAULT_SONG_SEED: Song[] = [
   {
     id: 'song-0001',
@@ -114,6 +118,18 @@ const featureVectorToRecord = (
     acc[String(index)] = value;
     return acc;
   }, {});
+};
+
+const buildEssentiaFeature = async (
+  fileUri: string,
+  durationSec: number,
+): Promise<FeatureVector | undefined> => {
+  const feature = await extractEssentiaRecordingFeature({
+    fileUri,
+    durationSec,
+    sampleRate: RECORDER_SAMPLE_RATE,
+  });
+  return feature ?? undefined;
 };
 
 const createRecordingRepositoryAdapter = (stores: {
@@ -224,13 +240,17 @@ class ExpoAudioRecorderGateway implements RecorderGateway {
 
     await session.recorder.stop();
     const status = session.recorder.getStatus();
+    const fileUri =
+      session.recorder.uri ??
+      status.url ??
+      `file:///recordings/${sessionId}.m4a`;
+    const durationSec = Math.max(1, Math.round(status.durationMillis / 1000));
 
     return {
-      fileUri:
-        session.recorder.uri ??
-        status.url ??
-        `file:///recordings/${sessionId}.m4a`,
-      durationSec: Math.max(1, Math.round(status.durationMillis / 1000)),
+      fileUri,
+      durationSec,
+      // When Essentia extraction fails, usecase fallback keeps suggestion generation alive.
+      feature: await buildEssentiaFeature(fileUri, durationSec),
     };
   }
 }
@@ -407,7 +427,7 @@ class PersistentGateway implements AppGateway {
       now: nowIsoString,
       createId,
       suggestionLimit: 5,
-      featureVersion: 'v1',
+      featureVersion: RECORDING_FEATURE_VERSION,
     };
   }
 
